@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<script>
+/* Si algo se rompe al editar, aquí sale un cuadro rojo diciendo qué y en qué línea */
+window.addEventListener('error', function (e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#3a0b1c;color:#ffd6e6;border:1px solid #ff7aa8;border-radius:10px;padding:10px 12px;font:13px/1.4 monospace;white-space:pre-wrap';
+  d.textContent = '⚠️ Error en el código: ' + e.message + ' (línea ' + e.lineno + ')\nRevisa lo último que editaste: comillas, apóstrofes o comas.';
+  if (document.body) document.body.appendChild(d);
+  else document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(d); });
+});
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a24">
+<title>Dalu 💜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --lila:#c9b6ff; --violeta:#9b6dff; --azul:#6ea8ff; --celeste:#a8d4ff; --fondo:#0b0a24;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--fondo);color:#fff;font-family:'Quicksand',system-ui,'Segoe UI',sans-serif}
+body{background:radial-gradient(ellipse at 50% 15%,#221a63 0%,#0e0b2e 50%,#05040f 100%)}
+canvas{display:block}
+button{font-family:inherit;cursor:pointer}
+[hidden]{display:none !important}
+
+/* ---------- Pétalos / corazones / makis de fondo ---------- */
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:200;pointer-events:none}
+
+/* ---------- Contraseña ---------- */
+#gate{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 30%,rgba(40,28,110,.93),rgba(6,5,20,.97));transition:opacity .8s,visibility .8s}
+#gate.out{opacity:0;visibility:hidden}
+#gateForm{width:min(86vw,360px);text-align:center;padding:34px 26px;border-radius:26px;
+  background:rgba(25,18,70,.8);border:1px solid rgba(201,182,255,.35);
+  box-shadow:0 0 60px rgba(155,109,255,.28)}
+#gateForm .lock{font-size:38px;margin-bottom:6px}
+#gateForm h2{font-weight:700;font-size:28px;color:var(--lila);margin-bottom:10px;letter-spacing:.5px}
+#gateForm p{font-size:15px;color:#dcd3ff;line-height:1.5;margin-bottom:16px}
+#gateForm small{opacity:.7}
+#pw{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(201,182,255,.5);background:rgba(10,8,35,.7);
+  color:#fff;font-size:20px;text-align:center;letter-spacing:6px;outline:none}
+#pw:focus{border-color:var(--lila);box-shadow:0 0 0 3px rgba(155,109,255,.3)}
+.btn{padding:13px 28px;border-radius:999px;border:0;font-size:17px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,#7f5cff,#5b8cff);box-shadow:0 6px 24px rgba(110,100,255,.45);transition:transform .2s}
+.btn:active{transform:scale(.95)}
+#gateForm .btn{margin-top:14px;width:100%}
+#pwErr{min-height:22px;margin-top:12px;font-size:14px;color:#ffb3d9}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+
+/* ---------- Escenas ---------- */
+#app{position:fixed;inset:0}
+.scene{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 16px 100px;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;text-align:center}
+.scene.active{opacity:1;visibility:visible}
+.script{font-weight:700;letter-spacing:.5px;color:var(--lila);text-shadow:0 0 16px rgba(155,109,255,.7)}
+
+/* Galaxia */
+#s-galaxia{padding:0}
+#galaxy{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#galaxy:active{cursor:grabbing}
+#titulo{position:absolute;top:max(22px,env(safe-area-inset-top));left:0;right:0;pointer-events:none;
+  font-size:clamp(28px,6.5vw,46px);line-height:1.1;text-shadow:0 0 18px rgba(155,109,255,.9),0 0 40px rgba(110,168,255,.4)}
+#hint{position:absolute;bottom:104px;left:0;right:0;font-size:13px;color:#cfc4ff;opacity:.85;pointer-events:none;transition:opacity 1.5s}
+
+/* Carta */
+#cartaBox{width:min(120vw,850px);max-height:66vh;overflow-y:auto;text-align:left;padding:26px 24px;border-radius:22px;
+  background:linear-gradient(160deg,rgba(40,30,110,.85),rgba(18,14,55,.9));border:1px solid rgba(201,182,255,.32);
+  box-shadow:0 0 50px rgba(110,100,255,.25)}
+#cartaTitulo{font-size:clamp(24px,6vw,32px);margin-bottom:14px;text-align:center}
+#cartaTxt{font-size:clamp(16px,4vw,19px);font-weight:500;line-height:1.7;color:#f0eaff;white-space:pre-wrap;word-wrap:break-word}
+#cartaTxt.typing::after{content:'|';margin-left:2px;color:var(--lila);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#cartaHint{margin-top:12px;font-size:12px;color:#b9acf5;opacity:.8}
+#replay{margin-top:10px;background:none;border:1px solid rgba(201,182,255,.45);color:var(--lila);padding:7px 16px;border-radius:999px;font-size:13px}
+
+/* Contador */
+#s-tiempo h2{font-size:clamp(24px,6vw,36px);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(92vw,460px)}
+.box{padding:18px 6px;border-radius:18px;background:rgba(30,22,90,.7);border:1px solid rgba(201,182,255,.3);
+  box-shadow:0 0 24px rgba(110,100,255,.2)}
+.box b{display:block;font-size:clamp(30px,8vw,42px);font-weight:700;color:#fff;text-shadow:0 0 14px rgba(155,109,255,.8)}
+.box span{font-size:13px;color:var(--celeste);letter-spacing:1px;text-transform:uppercase}
+.sub2{margin-top:26px;font-size:clamp(16px,4.4vw,20px);font-weight:600;color:var(--celeste)}
+
+/* Pregunta */
+#s-pregunta h2{font-size:clamp(28px,7.5vw,40px);margin-bottom:8px}
+.q{font-size:clamp(20px,5.6vw,28px);font-weight:700;line-height:1.35;margin-bottom:34px;color:#fff;text-shadow:0 0 18px rgba(155,109,255,.6)}
+.btns{display:flex;gap:22px;align-items:center;justify-content:center;min-height:90px}
+.btn.si{font-size:22px;padding:15px 38px;transition:transform .25s}
+.btn.no{background:linear-gradient(135deg,#4a3f86,#33407a);box-shadow:none;color:#e6e0ff}
+.btn.no.flee{position:fixed;z-index:50;transition:left .28s ease,top .28s ease}
+#resp .script{font-size:clamp(24px,6vw,38px);line-height:1.35;max-width:90vw}
+
+/* Menú inferior */
+#nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;
+  display:flex;gap:4px;padding:6px;border-radius:999px;background:rgba(20,15,60,.88);
+  border:1px solid rgba(201,182,255,.32);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#nav button{background:none;border:0;color:#cfc4ff;padding:8px 14px;border-radius:999px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;transition:background .3s}
+#nav button i{font-style:normal;font-size:19px}
+#nav button.on{background:linear-gradient(135deg,rgba(127,92,255,.85),rgba(91,140,255,.85));color:#fff}
+
+/* Música */
+#musicBtn{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:40;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(201,182,255,.4);background:rgba(20,15,60,.8);font-size:20px;color:#fff}
+
+/* Foto ampliada */
+#lb{position:fixed;inset:0;z-index:150;background:rgba(5,4,15,.92);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:.3s}
+#lb.on{opacity:1;visibility:visible}
+#lb img{max-width:92vw;max-height:84vh;border-radius:18px;border:2px solid rgba(201,182,255,.6);box-shadow:0 0 60px rgba(155,109,255,.5)}
+</style>
+</head>
+
+<body>
+<canvas id="fx"></canvas>
+<canvas id="confetti"></canvas>
+
+<!-- ================= CONTRASEÑA ================= -->
+<div id="gate">
+  <form id="gateForm" autocomplete="off">
+    <div class="lock">🔒</div>
+    <h2>Para Dalu 💜</h2>
+    <p>Escribe nuestra fecha especial<br><small>(día, mes y año)</small></p>
+    <input id="pw" type="password" inputmode="numeric" maxlength="10" placeholder="••••••••">
+    <button class="btn" type="submit">Entrar</button>
+    <div id="pwErr"></div>
+  </form>
+</div>
+
+<!-- ================= PÁGINA ================= -->
+<div id="app" hidden>
+
+  <!-- 1. GALAXIA -->
+  <section class="scene active" id="s-galaxia">
+    <canvas id="galaxy"></canvas>
+    <h1 id="titulo" class="script">Te Amoo muchoo</h1>
+    <div id="hint">Arrastra para girar la galaxia · pellizca para acercar · toca una foto</div>
+  </section>
+
+  <!-- 2. CARTA -->
+  <section class="scene" id="s-carta">
+    <div id="cartaBox">
+      <h2 id="cartaTitulo" class="script">Para ti, Dalu</h2>
+      <div id="cartaTxt"></div>
+      <div id="cartaHint">toca la carta para verla completa</div>
+      <div style="text-align:center"><button id="replay" hidden>↻ volver a escribirla</button></div>
+    </div>
+  </section>
+
+  <!-- 3. CONTADOR -->
+  <section class="scene" id="s-tiempo">
+    <h2 class="script">Nuestra historia empezó hacee:</h2>
+    <div class="grid">
+      <div class="box"><b id="t-y">0</b><span id="l-y">años</span></div>
+      <div class="box"><b id="t-mo">0</b><span id="l-mo">meses</span></div>
+      <div class="box"><b id="t-d">0</b><span id="l-d">días</span></div>
+      <div class="box"><b id="t-h">0</b><span id="l-h">horas</span></div>
+      <div class="box"><b id="t-mi">0</b><span id="l-mi">minutos</span></div>
+      <div class="box"><b id="t-s">0</b><span id="l-s">segundos</span></div>
+    </div>
+    <p class="sub2" id="t-total"></p>
+  </section>
+
+  <!-- 4. PREGUNTA -->
+  <section class="scene" id="s-pregunta">
+    <div id="preg">
+      <h2 class="script">Dalu...</h2>
+      <p class="q">¿Quieres seguir conmigo<br>toda la vida? 💜</p>
+      <div class="btns">
+        <button id="btnSi" class="btn si">Sí 💜</button>
+        <button id="btnNo" class="btn no">No</button>
+      </div>
+    </div>
+    <div id="resp" hidden>
+      <p class="script">Ayyw, gracias por todo amoor, te amo muchismoo muchismooo <3333 </p>
+    </div>
+  </section>
+
+  <nav id="nav">
+    <button data-s="galaxia" class="on"><i>🌌</i>Galaxia</button>
+    <button data-s="carta"><i>💌</i>Carta</button>
+    <button data-s="tiempo"><i>⏳</i>Nosotros</button>
+    <button data-s="pregunta"><i>💜</i>Pregunta</button>
+  </nav>
+</div>
+
+<button id="musicBtn" hidden>🔊</button>
+<div id="lb"><img id="lbImg" alt=""></div>
+
+<script>
+/* =====================================================================
+   ✏️  ZONA PARA EDITAR (todo lo que tienes que cambiar está AQUÍ ARRIBA)
+   ===================================================================== */
+
+// Contraseña (solo números). Ya acepta 17082026 y también 170826.
+const PASSWORDS = ['17082026', '170826'];
+
+// Fecha y hora en que empezaron: (año, mes-1, día, hora 24h, minutos, segundos)
+// 17/08/2026 a las 2:30 pm  ->  mes 8 se escribe como 7
+const INICIO = new Date(2026, 7, 17, 14, 30, 0);
+
+// 💌 TU CARTA: borra el texto de abajo y escribe la tuya.
+// (Los saltos de línea se respetan. No uses el símbolo ` dentro del texto.)
+const CARTA = `Holaaaw amoooorcito
+
+Wenoo amoor cuess zholo queria decirte lo muchisimo q te amo otraa vez JAKJKJKAJAK, peroo esta vez hice esta wbd xq, xq zhi, no x la hva nos enseñaron esto en ept JAKAJAKAJKJA, weno amoor para esto yia cumplimos 4 mesecitos, ozhe amoo muchisimo tds los dias desde q estoy contigo amor, eres enserio lo q siempre quizhee, te amo muchismoo, cuess d vrd quieroo q el resto de mi ptisima vida la pueda pasar contigo amor y voy a hacer td lo posible para cumplir ezho d vrd tdoo, y cuezh amor nozhe d vrd zhi algun dia pazha algo amor nozhe, tengo miedo pero cues nozhe zhi llega a pazhar creeme q cuezh no voy a volver a poder olvidarte amor, nozhe puedo entender q cuezh no se pudo dar y cues no siempre sale td como uno quiere pero enserio estes dnd estes yio zhiempre te voy a recordar y tendras un ezhpazhito en mi corazon amor azhi como una vez te dije es mejor no finjir amor, cues no me malinterpretas amor yio zhe q por ahora td esta bien amor uno q otro momentito nozhe rarito de tencion y cuezh nozhe amor tipo hay cosas q cues nose muy bien tipo cues esa vez q borraste un chat ozhea nc y actuaste normal cues tipo me hacen dudar si enserio nuestra relacion e enserio, o quizas solo soy un exagerado d mrd JAKJAKJAK osea nose no tengo mucha idea de las relaciones solo se q hay cosas q dije q si me hacen mando a la mrd y termino con td, osea antes de estar en una relacion decia eso lit lo juraba segun yo JAKAJKAJKA osea nc si se entiende, tipo una de las cosas q juraba q si me hacian era eso q si borraban un chat sea lo q sea me llegba al hvo y terminaba td a la mrd pero cues nozhe prefiero olvidar ezho a q no seguir intentandolo, y cuezh yia nc q hablo KAJKAJKA, pero cues son wbds mias JAKJAKJKAAtu ntp, solo q como te dije no tengo mucha idea q digamos de las relaciones solo e tenido 1 y q cues fueron 2 meses de tortura :v JAKJAKJAK aaaa nc q hablo amor perdon JAKJAKAKJ  tengo sueñito,        Perooo amor cues el resto muy bonito amor amo amo muchismo y como te dije hare td lo posible para q mi vida la pueda armar contigo amor <3333. Wenooo gracias por td enserio eres la mejor noviecita del mundooo no sabes cuantas noches soñaba contigo, antes de conocernos KAJAKAAJA a sebas le hablaba siempre de ti cuando eramos mas cercanos, siempre siempre hablaba de ti, cada minima mirada cerca de mi cada q pasabas cerca y td, cuando entrabas en relacion era nozhe rarito xq JAKAJKAKJ nozhe le decia ptmr ya q nunca mas me enamoro otra vez para q al final no te pueda dejar de mirar y cuando terminaban me volvia a ilucionar otra vez JAKAJKJAKKA y sebas me decia siempre para intentar hablarte, aun recuerdo ezha vez en primero q habias echo tipo un cuadro de boxbuny nc como se escribe JAKJAKAJK pero de ezhe conejo cuess, yyy yia cues te lo compraron y estube muy cerca tuyo xq como estaba con Arturo cues fuimos a verte JAKAJKAJKA, yyy cuezhh nozhe siempre buscaba la forma de q nos conocieramos x ezho tmg empeze a salir con los de tu aula para cues poder encontrarnos JAKJAKAJ y para q al final resulte q nunca te encontraba xq cues no te dejaban salir :vKAJKAJiAKJ peroo zhe intento JAKAJKAJK. Y tmb cuando digo q para mi lo eres td d vrd lo eres td amor esa vez tmb me preguntaste si eras suficiente y creo q tipo se puso un pco tenso y  cAKuJes nose amor pero enserio nunca buscaria en mi pt vida alguien mas, te juro q tu eres td lo q pude haber pedido amor, eres muchisimo mas d lo q me rezco y x ezho me da miedo nozhe perderte amor enserio tengo tipo miedo a q pazhe cualquier cozha, yio aveces nc me pondre raro y azhi pero es nozhe cosa mia q quiero pensar y nozhe estar solo, pero al final voy a regresar a ti amor, me e enamorado una y otra vez de ti apesar d td d, d vrd eres muchisimo amor muchizhimo, nunca pero d vrd nunca digas q no eres suficiente, xq weno para mi si lo eres td amor, enserio gracias por estar conmigo amor gracias gracias, wenooo yiiaa nozhe q mas decirte amoor JAKJAKJA.
+Te amo muchismoo muchismoo.`;
+
+// 🖼️ FOTOS que flotan en la galaxia (ponlas en la carpeta "fotos" junto a este archivo).
+// Ejemplo: 'fotos/1.jpg', 'fotos/kuromi.png', 'fotos/nosotros.jpg'
+const IMAGENES = [
+  // 'fotos/1.jpg',
+  // 'fotos/2.jpg',
+  // 'fotos/3.png',
+];
+
+// 🎵 MÚSICA (mp3 en la carpeta "musica"). Pasan solas una tras otra y empieza en una al azar.
+const CANCIONES = [
+  // 'musica/cancion1.mp3',
+  // 'musica/cancion2.mp3',
+  // 'musica/cancion3.mp3',
+];
+
+// 💬 Frases tuyas para la galaxia (se suman a las ~90 que ya puse yo).
+// OJO: cada frase va entre comillas y separada por coma. Si la frase lleva apóstrofe ('),
+// escríbela entre comillas dobles: "Mi niña d'oro"
+const FRASES_EXTRA = [
+  // 'Mi Dalu hermosa',
+  // 'Eres mi paz',
+];
+
+/* =====================================================================
+   A partir de aquí no hace falta tocar nada
+   ===================================================================== */
+
+const $ = id => document.getElementById(id);
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const PALETA = ['#c9b6ff', '#9b6dff', '#6ea8ff', '#a8d4ff', '#e3d6ff', '#b58cff', '#8fb8ff'];
+function randn(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function pick(arr, n){ const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a.slice(0, n); }
+
+/* ---------------- Contraseña ---------------- */
+$('gateForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('pw').value.replace(/\D/g, '');
+  if (PASSWORDS.includes(v)) {
+    $('gate').classList.add('out');
+    $('app').hidden = false;
+    show('galaxia');
+    startMusic();
+  } else {
+    $('pwErr').textContent = 'Mmm, ezha no es... 💔 intenta otra vez';
+    const f = $('gateForm'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+    $('pw').value = '';
+  }
+});
+
+/* ---------------- Música ---------------- */
+const audio = new Audio();
+audio.preload = 'auto';
+let ci = Math.floor(Math.random() * Math.max(1, CANCIONES.length)), musicOn = false, errs = 0;
+const mBtn = $('musicBtn');
+if (CANCIONES.length) mBtn.hidden = false;
+function loadSong(){ audio.src = encodeURI(CANCIONES[ci]); }
+function startMusic(){
+  if (!CANCIONES.length) return;
+  loadSong();
+  audio.play().then(() => { musicOn = true; mBtn.textContent = '🔊'; }).catch(() => { musicOn = false; mBtn.textContent = '🔇'; });
+}
+audio.addEventListener('ended', () => { ci = (ci + 1) % CANCIONES.length; loadSong(); audio.play().catch(()=>{}); });
+audio.addEventListener('playing', () => { errs = 0; });
+audio.addEventListener('error', () => {
+  errs++;
+  if (errs >= CANCIONES.length) { mBtn.hidden = true; return; }
+  ci = (ci + 1) % CANCIONES.length; loadSong(); if (musicOn) audio.play().catch(()=>{});
+});
+mBtn.addEventListener('click', () => {
+  if (audio.paused) { audio.play().then(() => { musicOn = true; mBtn.textContent = '🔊'; }).catch(()=>{}); }
+  else { audio.pause(); musicOn = false; mBtn.textContent = '🔇'; }
+});
+
+/* ---------------- Navegación ---------------- */
+let cur = 'galaxia', letterStarted = false;
+function show(name){
+  cur = name;
+  document.querySelectorAll('.scene').forEach(s => s.classList.toggle('active', s.id === 's-' + name));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.s === name));
+  if (name === 'galaxia') {
+    zoom = 0.5; zoomT = 1; rotX = small ? 1.2 : 1.0; resizeGalaxy();
+    const h = $('hint'); h.style.opacity = '.85'; setTimeout(() => { h.style.opacity = '0'; }, 6000);
+  }
+  if (name === 'carta' && !letterStarted) { letterStarted = true; startLetter(); }
+}
+document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.s)));
+
+/* =====================================================================
+   FONDO: pétalos, corazones y makis cayendo (azules / morados / lilas)
+   ===================================================================== */
+const fx = $('fx'), f = fx.getContext('2d');
+let FW = 0, FH = 0;
+function fxResize(){ FW = innerWidth; FH = innerHeight; fx.width = FW * DPR; fx.height = FH * DPR; f.setTransform(DPR,0,0,DPR,0,0); }
+const small = Math.min(innerWidth, innerHeight) < 700 || /Mobi|Android/i.test(navigator.userAgent);
+const petals = [];
+function mkPetal(initial){
+  const r = Math.random();
+  return {
+    x: Math.random() * innerWidth, y: initial ? Math.random() * innerHeight : -40,
+    s: 9 + Math.random() * 14, vy: 22 + Math.random() * 42, sw: 14 + Math.random() * 36,
+    ph: Math.random() * 6.28, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 1.6,
+    kind: r < 0.45 ? 'petal' : r < 0.82 ? 'heart' : 'maki',
+    c: PALETA[Math.floor(Math.random() * PALETA.length)], a: 0.45 + Math.random() * 0.4
+  };
+}
+for (let i = 0; i < (small ? 18 : 28); i++) petals.push(mkPetal(true));
+
+function drawPetals(t, dt){
+  f.clearRect(0, 0, FW, FH);
+  for (let i = 0; i < petals.length; i++) {
+    const p = petals[i];
+    p.y += p.vy * dt; p.rot += p.vr * dt;
+    const px = p.x + Math.sin(p.ph + t * 0.8) * p.sw;
+    if (p.y > FH + 40) { petals[i] = mkPetal(false); continue; }
+    f.save(); f.translate(px, p.y); f.rotate(p.rot); f.globalAlpha = p.a;
+    if (p.kind === 'petal') {
+      f.fillStyle = p.c; f.beginPath(); f.ellipse(0, 0, p.s * 0.45, p.s * 0.85, 0, 0, 6.2832); f.fill();
+    } else if (p.kind === 'heart') {
+      const s = p.s; f.fillStyle = p.c; f.beginPath();
+      f.moveTo(0, s * .35); f.bezierCurveTo(-s * .95, -s * .25, -s * .5, -s * .9, 0, -s * .3);
+      f.bezierCurveTo(s * .5, -s * .9, s * .95, -s * .25, 0, s * .35); f.fill();
+    } else { // maki
+      const s = p.s * 0.62;
+      f.fillStyle = '#2a2350'; f.beginPath(); f.arc(0, 0, s, 0, 6.2832); f.fill();
+      f.fillStyle = '#f4f0ff'; f.beginPath(); f.arc(0, 0, s * 0.74, 0, 6.2832); f.fill();
+      f.fillStyle = p.c; f.beginPath(); f.arc(0, 0, s * 0.32, 0, 6.2832); f.fill();
+    }
+    f.restore();
+  }
+}
+
+/* =====================================================================
+   GALAXIA 3D  (optimizada: letras pre-dibujadas, pocas partículas)
+   ===================================================================== */
+const gc = $('galaxy'), g = gc.getContext('2d');
+const GDPR = Math.min(window.devicePixelRatio || 1, 1.5);
+let GW = 0, GH = 0, K = 1;
+function resizeGalaxy(){
+  GW = gc.clientWidth; GH = gc.clientHeight; if (!GW || !GH) return;
+  gc.width = Math.round(GW * GDPR); gc.height = Math.round(GH * GDPR); g.setTransform(GDPR, 0, 0, GDPR, 0, 0);
+  K = Math.min(GW * (GH > GW ? 1.1 : 0.9), GH * 0.95) / 340;
+}
+
+const R = 340, ARMS = 2, TW = 0.016, F = 700, CAM = 700;
+const N = small ? 420 : 750;   // chispitas en 3D (el disco denso va pre-dibujado más abajo)
+const BUCKETCOL = ['rgba(255,255,255,.95)','rgba(236,222,255,.9)','rgba(201,182,255,.85)','rgba(155,109,255,.85)','rgba(110,168,255,.85)','rgba(168,212,255,.9)'];
+const B = BUCKETCOL.map(() => []);
+function armAngle(arm, r){ return arm * (6.2832 / ARMS) + r * TW; }
+for (let i = 0; i < N; i++) {
+  let x, y, z, b;
+  if (Math.random() < 0.1) { // polvo suelto alrededor
+    const r = R * (0.2 + Math.random() * 1.15), a = Math.random() * 6.283;
+    x = r * Math.cos(a); z = r * Math.sin(a); y = randn() * 55; b = Math.floor(Math.random() * 6);
+  } else {
+    const t = Math.pow(Math.random(), 0.62), r = R * t;
+    const a = armAngle(i % ARMS, r) + randn() * (0.26 - 0.14 * t);
+    x = r * Math.cos(a) + randn() * 4; z = r * Math.sin(a) + randn() * 4;
+    y = randn() * (14 * (1 - t) + 3);
+    if (t < 0.14) b = Math.random() < .6 ? 0 : 1;
+    else if (t < 0.42) b = Math.random() < .5 ? 1 : 2;
+    else if (t < 0.72) b = Math.random() < .5 ? 2 : 3;
+    else b = [3, 4, 5, 2][Math.floor(Math.random() * 4)];
+  }
+  B[b].push(x, y, z);
+}
+const BA = B.map(a => new Float32Array(a));
+
+// Brillos suaves (pre-dibujados una sola vez)
+function mkGlow(rgb){
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(' + rgb + ',.9)'); gr.addColorStop(0.35, 'rgba(' + rgb + ',.28)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return c;
+}
+const GL = [mkGlow('255,255,255'), mkGlow('170,140,255'), mkGlow('100,160,255'), mkGlow('255,100,215')];
+const GLD = mkGlow('16,8,50'); // halo oscuro para que el corazón resalte sobre el núcleo brillante
+const NEB = [];
+for (let i = 0; i < 34; i++) {
+  const t = 0.12 + Math.random() * 0.88, r = R * t, a = armAngle(i % ARMS, r) + randn() * 0.12;
+  NEB.push({ x: r * Math.cos(a), y: randn() * 8, z: r * Math.sin(a), ws: 70 + Math.random() * 90, al: 0.07 + Math.random() * 0.1, s: GL[1 + (i % 2)] });
+}
+
+// Disco de la galaxia: se dibuja UNA sola vez en una imagen (decenas de miles de estrellitas)
+const TS = small ? 768 : 1024, RT = R * 1.18, TSC = TS / (2 * RT);
+const tex = document.createElement('canvas'); tex.width = tex.height = TS;
+(function genTex(){
+  const x = tex.getContext('2d'), c0 = TS / 2;
+  x.globalCompositeOperation = 'lighter';
+  // nubes suaves siguiendo los brazos
+  for (let i = 0; i < 70; i++) {
+    const t = 0.08 + Math.random() * 0.92, r = R * t, a = armAngle(i % ARMS, r) + randn() * 0.15;
+    const s = (60 + Math.random() * 110) * TSC * 2;
+    x.globalAlpha = 0.06 + Math.random() * 0.1;
+    x.drawImage(GL[1 + (i % 2)], c0 + r * Math.cos(a) * TSC - s / 2, c0 + r * Math.sin(a) * TSC - s / 2, s, s);
+  }
+  // brillo del núcleo
+  x.globalAlpha = 0.2; let s = 600 * TSC; x.drawImage(GL[1], c0 - s / 2, c0 - s / 2, s, s);
+  x.globalAlpha = 0.3; s = 300 * TSC; x.drawImage(GL[0], c0 - s / 2, c0 - s / 2, s, s);
+  x.globalAlpha = 1;
+  // estrellitas
+  const TC = ['rgba(255,255,255,.6)','rgba(236,222,255,.55)','rgba(201,182,255,.5)','rgba(155,109,255,.55)','rgba(110,168,255,.55)','rgba(168,212,255,.55)'];
+  const pts = TC.map(() => []), NT = small ? 22000 : 46000;
+  for (let i = 0; i < NT; i++) {
+    let px, pz, b;
+    if (Math.random() < 0.12) { const r = R * (0.15 + Math.random() * 1.1), a = Math.random() * 6.2832; px = r * Math.cos(a); pz = r * Math.sin(a); b = Math.floor(Math.random() * 6); }
+    else {
+      const t = Math.pow(Math.random(), 0.6), r = R * t, a = armAngle(i % ARMS, r) + randn() * (0.22 - 0.11 * t);
+      px = r * Math.cos(a) + randn() * 3; pz = r * Math.sin(a) + randn() * 3;
+      if (t < 0.14) b = Math.random() < .6 ? 0 : 1; else if (t < 0.42) b = Math.random() < .5 ? 1 : 2;
+      else if (t < 0.72) b = Math.random() < .5 ? 2 : 3; else b = [3, 4, 5, 2][Math.floor(Math.random() * 4)];
+    }
+    pts[b].push(px, pz);
+  }
+  for (let b = 0; b < TC.length; b++) {
+    x.fillStyle = TC[b]; const a = pts[b];
+    for (let i = 0; i < a.length; i += 2) { const z = 0.8 + Math.random() * 1.6; x.fillRect(c0 + a[i] * TSC - z / 2, c0 + a[i+1] * TSC - z / 2, z, z); }
+  }
+})();
+
+// Corazón del centro (de pie, brillante)
+const HP = [], HL = [];
+for (let i = 0; i < 1900; i++) {
+  const t = Math.random() * 6.2832;
+  let hx = 16 * Math.pow(Math.sin(t), 3);
+  let hy = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+  const fill = i < 1100 ? 1 : Math.pow(Math.random(), 0.5);
+  hx *= fill; hy *= fill;
+  (i % 4 === 0 ? HL : HP).push(hx * 6 + randn() * 1.1, -(hy + 2) * 6 + randn() * 1.1, randn() * 6);
+}
+const HPA = new Float32Array(HP), HLA = new Float32Array(HL);
+
+// Frases en muchos idiomas
+const TE_AMO = [
+  'Te amo','I love you','Je t’aime','Ich liebe dich','Ti amo','Eu te amo','愛してる','大好き','我爱你','我愛你','사랑해','Я тебя люблю',
+  'أحبك','Σ’ αγαπώ','Seni seviyorum','Ik hou van je','Jag älskar dig','Jeg elsker deg','Rakastan sinua','Kocham cię','Miluji tě',
+  'Szeretlek','Te iubesc','Volim te','Обичам те','Я тебе кохаю','Mahal kita','Aku cinta kamu','Anh yêu em','ฉันรักเธอ',
+  'मुझे तुमसे प्यार है','আমি তোমাকে ভালোবাসি','நான் உன்னை காதலிக்கிறேன்','אני אוהב אותך','دوستت دارم','مجھے تم سے محبت ہے',
+  'Nakupenda','Ek is lief vir jou','Tá grá agam duit','Rwy’n dy garu di','Tha gaol agam ort','Ég elska þig','Amo te',
+  'T’estimo','Maite zaitut','Quérote','Munayki (quechua)','Rohayhu (guaraní)','Nimitztlazohtla (náhuatl)','Aroha au ki a koe',
+  'Aloha au iā ʻoe','Saya cintakan awak','म तिमीलाई माया गर्छु','Би чамд хайртай','მიყვარხარ','Ես քեզ սիրում եմ','Të dua',
+  'Aš tave myliu','Es tevi mīlu','Ma armastan sind','Ľúbim ťa','Ljubim te','Inħobbok','Mi amas vin','Mo nifẹ rẹ','Ngiyakuthanda',
+  'Waan ku jeclahay','Ech hunn dech gär'
+];
+const FRASES = [
+  'Eres mi sol','Siempre juntos','Amor de mi vida','Eres única','Mi universo eres tú','Mi constante','Mi gravedad',
+  'Contigo todo brilla','Nuestra historia','Mi lugar favorito','Contigo florezco','Mi persona favorita','Mi Dalu 💜',
+  'Dani, mi vida','Mi pedacito de cielo','Te elijo cada día','17/08/26 💜','Mi más bonita casualidad',
+  'Te amo más que tu a los makis 🍣','Mi Kuromi favorita','Contigo, siempre','Mi todo',
+  'Eres mi hogar','Mi razón de sonreír','Mi paz en el caos','Contigo el mundo es más bonito','Gracias por existir',
+  'Eres mi mejor decisión','Mi mundo entero','Eres mi sueño hecho realidad','Mi niña hermosa','Mi princesa','Mi cielo',
+  'Mi vida entera','Mi amor bonito','Eres lo mejor que me pasó','Mi luz en los días grises','Mi estrella favorita',
+  'Mi persona segura','Contigo todo es mejor','Eres mi felicidad','Eres mi lugar seguro','Te pienso a cada rato',
+  'Tus abrazos son mi hogar','Me encanta tu sonrisa','Me encantas toda','Mi mejor amiga y mi amor','Mi compañera de vida',
+  'Eres mi para siempre','Te quiero hoy y siempre','Contigo hasta el infinito','Hasta el último día','Mi corazón es tuyo',
+  'Eres mi casualidad favorita','Tú y yo, siempre','Mi amor, mi Dalu','Eres mi sol, mi luna y mis estrellas',
+  'Contigo aprendí a amar','Eres mi pedacito de felicidad','Mi más bonita historia','Ojalá toda la vida contigo',
+  'Dalu, mi razón','Mi dulce Dalu','Mi niña linda','Contigo me siento en casa','Eres perfecta para mí','Siempre contigo',
+  'Mi lugar en el mundo','Mi mayor suerte','Eres mi todo y más','Te amo hasta la luna y de regreso 🌙',
+  'Más que ayer, menos que mañana','Eres mi lugar favorito del universo','Me haces muy feliz','Mi amor eterno',
+  'Te amo con todo mi corazón','Eres mi inspiración','Mi cielo estrellado','Eres mi mejor aventura',
+  'Mi persona favorita en el mundo','Contigo todo tiene sentido','Mi lugar feliz','Eres mi sueño bonito',
+  'Te elijo hoy, mañana y siempre','Eres mi razón favorita','Gracias por quedarte','Mi Dalu preciosa',
+  'Más makis, más amor 🍣','Contigo hasta los lunes son bonitos','Mi Kuromi y mi Dalu 💜','Eres mi tesoro',
+  'Mi bonita','Mi vida, mi Dalu','Mi compañera favorita'
+];
+
+/* Etiquetas: se reparten parejo (sin amontonarse) y giran junto con la galaxia */
+const items = [];
+const defs = [];
+(small ? pick(TE_AMO, 28) : TE_AMO).forEach(t => defs.push({ type: 't', txt: t, base: 11, px: 22, w: '600', col: PALETA[Math.floor(Math.random() * PALETA.length)] }));
+(small ? pick(FRASES, 30) : pick(FRASES, 72)).concat(FRASES_EXTRA).forEach(t => defs.push({ type: 't', txt: t, base: 10, px: 22, w: '500', col: ['#ffffff','#e3d6ff','#a8d4ff','#d9c8ff'][Math.floor(Math.random() * 4)] }));
+pick(['🍣','🍣','🍣','🍣','💜','💜','💙','💙','🦋','🦋','🌙','✨','✨'], small ? 8 : 13).forEach(e => defs.push({ type: 'e', txt: e, base: 15, px: 32, w: '400', col: '#ffffff' }));
+const shuffled = pick(defs, defs.length);
+shuffled.forEach((d, i) => {
+  d.r = 70 + 270 * Math.sqrt((i + 0.5) / shuffled.length);
+  d.a = i * 2.39996 + (Math.random() - 0.5) * 0.25;
+  d.y = randn() * 12; d.spr = null; items.push(d);
+});
+IMAGENES.forEach((src, i) => {
+  const img = new Image(); const it = { type: 'i', img, ok: false, src, r: 90 + Math.random() * 170, a: (i / IMAGENES.length) * 6.2832 + Math.random() * 0.4, y: randn() * 8 };
+  img.onload = () => { it.ok = true; }; img.onerror = () => { it.ok = false; }; img.src = src;
+  items.push(it);
+});
+
+// Las letras se dibujan UNA vez en una mini-imagen; luego solo se pega (muchísimo más liviano)
+function mkSprite(txt, px, weight, color){
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const font = weight + ' ' + px + "px 'Quicksand','Segoe UI',system-ui,sans-serif";
+  x.font = font; const w = Math.ceil(x.measureText(txt).width) + 10, h = Math.ceil(px * 1.5) + 8;
+  c.width = w; c.height = h; x.font = font; x.textBaseline = 'middle'; x.textAlign = 'center';
+  x.shadowColor = 'rgba(8,5,35,.95)'; x.shadowBlur = 3; x.fillStyle = color; x.fillText(txt, w / 2, h / 2 + 1);
+  return { c, w, h };
+}
+let spritesBuilt = false;
+function buildSprites(){
+  if (spritesBuilt) return; spritesBuilt = true;
+  for (const it of items) if (it.type !== 'i') it.spr = mkSprite(it.txt, it.px, it.w, it.col);
+}
+if (document.fonts && document.fonts.load) {
+  Promise.race([document.fonts.load("600 22px 'Quicksand'"), new Promise(r => setTimeout(r, 2500))]).then(buildSprites, buildSprites);
+} else buildSprites();
+
+const stars = [];
+for (let i = 0; i < 110; i++) stars.push({ x: Math.random(), y: Math.random(), s: Math.random() * 1.5 + .6, sp: 0.6 + Math.random() * 2, ph: Math.random() * 6.28 });
+
+let rotY = 0.4, rotX = 1.0, zoom = 0.5, zoomT = 1, dragging = false, hits = [];
+const vis = [];
+
+function drawGalaxy(t, dt){
+  if (!GW) return;
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.clearRect(0, 0, GW, GH);
+  g.fillStyle = '#fff';
+  for (let i = 0; i < stars.length; i++) { const s = stars[i]; g.globalAlpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph)); g.fillRect(s.x * GW, s.y * GH, s.s, s.s); }
+  g.globalAlpha = 1;
+
+  if (!dragging) rotY += dt * 0.07;
+  zoom += (zoomT - zoom) * Math.min(1, dt * 3);
+  const cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
+  const ox = GW / 2, oy = GH * 0.52, kz = K * zoom;
+
+  function glow(spr, x, y, z, ws, al){
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y1 = y * cx - z1 * sx, z2 = y * sx + z1 * cx, d = F + CAM + z2;
+    if (d < 120) return; const k = F / d * kz, s = ws * k;
+    g.globalAlpha = al; g.drawImage(spr, ox + x1 * k - s / 2, oy + y1 * k - s / 2, s, s);
+  }
+
+  // disco de la galaxia (imagen pre-dibujada, girada y aplastada según la inclinación)
+  const kk = kz * F / (F + CAM);
+  g.save();
+  g.setTransform(GDPR * kk * cy, GDPR * (-kk * sx * sy), GDPR * (-kk * sy), GDPR * (-kk * sx * cy), GDPR * ox, GDPR * oy);
+  g.drawImage(tex, -RT, -RT, 2 * RT, 2 * RT);
+  g.restore();
+  g.globalCompositeOperation = 'lighter';
+  glow(GL[3], 0, -12, 0, 260, 0.28);
+  g.globalCompositeOperation = 'source-over';
+
+  // partículas de la galaxia
+  for (let b = 0; b < BA.length; b++) {
+    const a = BA[b]; g.fillStyle = BUCKETCOL[b];
+    for (let i = 0; i < a.length; i += 3) {
+      const x = a[i], y = a[i+1], z = a[i+2];
+      const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+      const y1 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+      const d = F + CAM + z2; if (d < 120) continue;
+      const k = F / d * kz, sz = Math.max(1.5, 2.1 * k);
+      g.fillRect(ox + x1 * k - sz / 2, oy + y1 * k - sz / 2, sz, sz);
+    }
+  }
+
+  // corazón central latiendo
+  const beat = 1 + 0.07 * Math.max(0, Math.sin(t * 3.2)) + 0.03 * Math.sin(t * 6.4);
+  const hk = kz * F / (F + CAM), hsw = Math.cos(0.45 * Math.sin(t * 0.7)); // corazón siempre de frente, con un leve vaivén
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.6;
+  g.drawImage(GLD, ox - 190 * hk * beat, oy - 190 * hk * beat, 380 * hk * beat, 380 * hk * beat); g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  for (let pass = 0; pass < 2; pass++) {
+    const a = pass ? HLA : HPA; g.fillStyle = pass ? 'rgba(255,190,240,.98)' : 'rgba(255,70,200,.92)';
+    for (let i = 0; i < a.length; i += 3) {
+      const x = a[i] * beat * hsw, y = a[i+1] * beat, sz = Math.max(2, 1.9 * hk);
+      g.fillRect(ox + x * hk - sz / 2, oy + y * hk - sz / 2, sz, sz);
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
+
+  // letras, emojis y fotos (de lejos a cerca)
+  vis.length = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.type === 'i' ? !it.ok : !it.spr) continue;
+    const x = it.r * Math.cos(it.a), z = it.r * Math.sin(it.a);
+    const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y1 = it.y * cx - z1 * sx, z2 = it.y * sx + z1 * cx;
+    const d = F + CAM + z2; if (d < 120) continue;
+    it.f = F / d; it.sx = ox + x1 * it.f * kz; it.sy = oy + y1 * it.f * kz; it.z = z2; vis.push(it);
+  }
+  vis.sort((a, b) => b.z - a.z);
+  hits = [];
+  const zf = 0.8 + 0.2 * zoom, kf = Math.min(1.12, Math.max(0.95, K / 2));
+  for (let i = 0; i < vis.length; i++) {
+    const it = vis[i], near = Math.min(1, Math.max(0, (R - it.z) / (2 * R)));
+    if (it.type === 'i') {
+      const m = Math.min(190, 80 * it.f * kz), iw = it.img.naturalWidth || 1, ih = it.img.naturalHeight || 1;
+      const w = iw >= ih ? m : m * iw / ih, h = iw >= ih ? m * ih / iw : m;
+      g.globalAlpha = 0.65 + 0.35 * near;
+      rr(g, it.sx - w / 2 - 3, it.sy - h / 2 - 3, w + 6, h + 6, 9); g.fillStyle = 'rgba(235,225,255,.95)'; g.fill();
+      g.save(); rr(g, it.sx - w / 2, it.sy - h / 2, w, h, 7); g.clip(); g.drawImage(it.img, it.sx - w / 2, it.sy - h / 2, w, h); g.restore();
+      hits.push({ x: it.sx - w / 2, y: it.sy - h / 2, w, h, src: it.src });
+    } else {
+      const fs = Math.max(8, Math.min(17, it.base * it.f * 2 * zf * kf)), ds = fs / it.px, sp = it.spr;
+      g.globalAlpha = (it.type === 'e' ? 0.5 : 0.55) + 0.45 * near;
+      g.drawImage(sp.c, it.sx - sp.w * ds / 2, it.sy - sp.h * ds / 2, sp.w * ds, sp.h * ds);
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+/* Controles: arrastrar, pellizcar, rueda, tocar foto */
+const ptrs = new Map(); let pinch0 = 0, zoom0 = 1, downT = 0, moved = 0;
+gc.addEventListener('pointerdown', e => {
+  gc.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  dragging = true; moved = 0; downT = performance.now();
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoomT; }
+});
+gc.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  if (ptrs.size === 1) { rotY += dx * 0.006; rotX = Math.max(0.55, Math.min(1.3, rotX + dy * 0.004)); }
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) zoomT = Math.max(0.6, Math.min(2.6, zoom0 * d / pinch0)); }
+});
+function endPtr(e){
+  const wasOne = ptrs.size === 1; ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0;
+  if (!ptrs.size) {
+    dragging = false;
+    if (wasOne && moved < 10 && performance.now() - downT < 500) {
+      const r = gc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { $('lbImg').src = h.src; $('lb').classList.add('on'); break; } }
+    }
+  }
+}
+gc.addEventListener('pointerup', endPtr); gc.addEventListener('pointercancel', endPtr);
+gc.addEventListener('wheel', e => { e.preventDefault(); zoomT = Math.max(0.6, Math.min(2.6, zoomT * (e.deltaY < 0 ? 1.08 : 0.92))); }, { passive: false });
+$('lb').addEventListener('click', () => $('lb').classList.remove('on'));
+
+/* =====================================================================
+   CARTA con efecto máquina de escribir
+   ===================================================================== */
+let typing = false, typeTimer = null;
+function startLetter(){
+  clearTimeout(typeTimer);
+  const el = $('cartaTxt'), box = $('cartaBox');
+  el.textContent = ''; el.classList.add('typing'); typing = true; let i = 0;
+  $('cartaHint').hidden = false; $('replay').hidden = true;
+  (function step(){
+    if (!typing) return;
+    if (i >= CARTA.length) { finishLetter(); return; }
+    const ch = CARTA[i++]; el.textContent = CARTA.slice(0, i); box.scrollTop = box.scrollHeight;
+    let d = 38;
+    if ('.!?'.includes(ch)) d = 420; else if (',;:'.includes(ch)) d = 200; else if (ch === '\n') d = 300;
+    typeTimer = setTimeout(step, d);
+  })();
+}
+function finishLetter(){
+  typing = false; clearTimeout(typeTimer);
+  $('cartaTxt').textContent = CARTA; $('cartaTxt').classList.remove('typing');
+  $('cartaHint').hidden = true; $('replay').hidden = false;
+}
+$('cartaTxt').addEventListener('click', () => { if (typing) finishLetter(); });
+$('cartaHint').addEventListener('click', () => { if (typing) finishLetter(); });
+$('replay').addEventListener('click', startLetter);
+
+/* =====================================================================
+   CONTADOR en tiempo real
+   ===================================================================== */
+function diffTime(now){
+  let y = now.getFullYear() - INICIO.getFullYear(), mo = now.getMonth() - INICIO.getMonth(), d = now.getDate() - INICIO.getDate(),
+      h = now.getHours() - INICIO.getHours(), mi = now.getMinutes() - INICIO.getMinutes(), s = now.getSeconds() - INICIO.getSeconds();
+  if (s < 0) { s += 60; mi--; } if (mi < 0) { mi += 60; h--; } if (h < 0) { h += 24; d--; }
+  if (d < 0) { d += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); mo--; }
+  if (mo < 0) { mo += 12; y--; }
+  return { y, mo, d, h, mi, s };
+}
+const plural = { y: ['año','años'], mo: ['mes','meses'], d: ['día','días'], h: ['hora','horas'], mi: ['minuto','minutos'], s: ['segundo','segundos'] };
+function tick(){
+  const now = new Date(); let t = now < INICIO ? { y:0, mo:0, d:0, h:0, mi:0, s:0 } : diffTime(now);
+  for (const k in t) { $('t-' + k).textContent = t[k]; $('l-' + k).textContent = plural[k][t[k] === 1 ? 0 : 1]; }
+  const dias = Math.max(0, Math.floor((now - INICIO) / 86400000));
+  $('t-total').textContent = 'o sea, ' + dias.toLocaleString('es-PE') + ' días siendo tuyo 💜';
+}
+tick(); setInterval(tick, 250);
+
+/* =====================================================================
+   PREGUNTA: el "No" se escapa, el "Sí" lanza confeti
+   ===================================================================== */
+const no = $('btnNo'), si = $('btnSi');
+const noTexts = ['No', '¿Seguraaa? ', 'Piénsalo...', 'Dalu...', 'Ni lo intentesss ', 'Mala ideaa', 'Casi, pero no ', '¡Mejor di que sí! 💜'];
+let dodges = 0, lastX = -999, lastY = -999;
+function dodge(e){
+  if (e) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); }
+  dodges++;
+  if (!no.classList.contains('flee')) { const r = no.getBoundingClientRect(); no.style.left = r.left + 'px'; no.style.top = r.top + 'px'; no.classList.add('flee'); }
+  no.textContent = noTexts[dodges % noTexts.length];
+  const bw = no.offsetWidth, bh = no.offsetHeight, m = 14;
+  const maxX = innerWidth - bw - m, maxY = innerHeight - bh - 100;
+  let nx, ny, tries = 0;
+  do { nx = m + Math.random() * Math.max(10, maxX - m); ny = 70 + Math.random() * Math.max(10, maxY - 70); tries++; } while (tries < 14 && Math.hypot(nx - lastX, ny - lastY) < 130);
+  requestAnimationFrame(() => { no.style.left = nx + 'px'; no.style.top = ny + 'px'; });
+  lastX = nx; lastY = ny;
+  si.style.transform = 'scale(' + Math.min(1 + dodges * 0.1, 1.8) + ')';
+}
+['pointerenter', 'pointerdown', 'touchstart', 'click'].forEach(ev => no.addEventListener(ev, dodge, { passive: false }));
+
+const cf = $('confetti'), cg = cf.getContext('2d'); let confetti = [];
+function cfResize(){ cf.width = innerWidth * DPR; cf.height = innerHeight * DPR; cg.setTransform(DPR,0,0,DPR,0,0); }
+const CFCOL = ['#c9b6ff','#9b6dff','#6ea8ff','#a8d4ff','#ffffff','#ff9bdc','#b58cff'];
+function burst(n, x, y){
+  for (let i = 0; i < n; i++) confetti.push({
+    x, y, vx: (Math.random() - .5) * 15, vy: -Math.random() * 15 - 4, w: 6 + Math.random() * 7, h: 4 + Math.random() * 6,
+    r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, c: CFCOL[Math.floor(Math.random() * CFCOL.length)], life: 0, max: 150 + Math.random() * 110
+  });
+}
+si.addEventListener('click', () => {
+  $('preg').hidden = true; no.classList.remove('flee'); $('resp').hidden = false;
+  let k = 0; burst(140, innerWidth / 2, innerHeight * 0.6);
+  const iv = setInterval(() => {
+    burst(60, Math.random() * innerWidth, innerHeight * (0.3 + Math.random() * 0.4));
+    for (let j = 0; j < 8; j++) confetti.push({ x: Math.random() * innerWidth, y: -10, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, w: 6 + Math.random() * 6, h: 4 + Math.random() * 6, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, c: CFCOL[Math.floor(Math.random() * CFCOL.length)], life: 0, max: 220 });
+    if (++k > 9) clearInterval(iv);
+  }, 650);
+});
+function drawConfetti(){
+  if (!confetti.length) return;
+  cg.clearRect(0, 0, innerWidth, innerHeight);
+  confetti = confetti.filter(p => p.life < p.max && p.y < innerHeight + 30);
+  for (const p of confetti) {
+    p.life++; p.vy += 0.28; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+    cg.save(); cg.translate(p.x, p.y); cg.rotate(p.r); cg.globalAlpha = Math.min(1, (p.max - p.life) / 40);
+    cg.fillStyle = p.c; cg.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cg.restore();
+  }
+  if (!confetti.length) cg.clearRect(0, 0, innerWidth, innerHeight);
+}
+
+/* =====================================================================
+   Bucle principal
+   ===================================================================== */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  drawPetals(t, dt);
+  if (!$('app').hidden && cur === 'galaxia') drawGalaxy(t, dt);
+  drawConfetti();
+  requestAnimationFrame(frame);
+}
+function resizeAll(){ fxResize(); cfResize(); resizeGalaxy(); }
+window.addEventListener('resize', resizeAll);
+resizeAll();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
